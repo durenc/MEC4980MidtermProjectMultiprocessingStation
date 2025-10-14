@@ -38,21 +38,23 @@ int KilnDoorValve=13;
 int FeederValve=14;
 
 MotorEncoder KilnMotor(modInput,modOutput,5,6,0,7,6,0);
-MotorEncoder TurntableMotor(modInput,modOutput,2,1,0,SucPos2,SawPos,ConveyorPos);
+MotorEncoder TurntableMotor(modInput,modOutput,1,2,0,SucPos1,SawPos,ConveyorPos);
 MotorEncoder VacuumMotor(modInput,modOutput,8,7,0,kilnPos,turntablePos,0);
 void setup() {
-  delay(1000);
+  delay(2000);
   Serial.begin(9600);
-  delay(1000);
+  delay(2000);
   //start up P1am modules!
   while(!P1.init()) {
     delay(10);
   }
-  Serial.println('correct');
+  Serial.println("P1AM Initialised");
+  P1.writeDiscrete(true,modOutput,Compressor);
+  Serial.println("compressor on");
   KilnMotor.Home();
   TurntableMotor.Home();
   VacuumMotor.Home();
-  Serial.println("Setup Complete");
+  Serial.println("motorsHomed");
 }
 
 bool KilnTriggered(){
@@ -80,7 +82,6 @@ void ToggleValve(int s,int a){
 
 void loop() {
   KilnTriggered();
-
   switch (curState){
   case Waiting:
   ToggleCompressor(true);
@@ -108,19 +109,43 @@ void loop() {
   break;
   case Transfer:
     ToggleValve(true,LoweringValve);
+    delay(1000);
     ToggleValve(true,VacuumValve);
-    TurntableMotor.Position2();
+    delay(1000);
+    ToggleValve(false,LoweringValve);
+    delay(100);
+    TurntableMotor.Home();
     VacuumMotor.Position2();
+    ToggleValve(true,LoweringValve);
+    delay(1000);
+    ToggleValve(false,VacuumValve);
+    ToggleValve(false,LoweringValve);
+    VacuumMotor.Home();
+    curState=Turntable;
 
   break;
 
   case Turntable:
-
+    TurntableMotor.Position2();
+    P1.writeDiscrete(true,modOutput,4);
+    delay(5000);
+    P1.writeDiscrete(false,modOutput,4);
+    TurntableMotor.Position3();
+    ToggleValve(true,FeederValve);
+    delay(100);
+    ToggleValve(false,FeederValve);
+    TurntableMotor.Home();
+    curState=Conveyor;
   break;  
 
   case Conveyor:
-
-
+    ToggleConveyor(true);
+    while(!ConveyorTriggered()) {
+      delay(10);
+    }
+    delay(500);
+    ToggleConveyor(false);
+    curState=Waiting;
   break;
   
   default:
