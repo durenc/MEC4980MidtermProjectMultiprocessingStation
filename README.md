@@ -1,0 +1,2 @@
+# MEC4980MidtermProjectMultiprocessingStation
+multiprocessing station for midterm project
