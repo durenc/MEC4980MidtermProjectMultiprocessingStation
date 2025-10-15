@@ -143,7 +143,7 @@ void loop() {
     while(!ConveyorTriggered()) {
       delay(10);
     }
-    delay(500);
+    delay(2000);
     ToggleConveyor(false);
     curState=Waiting;
   break;
